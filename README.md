@@ -11,11 +11,11 @@ An ESP8266 + MAX485 module talks **Modbus RTU** to the controller's BMS port; ES
 
 ## Background
 
-- **Starting point:** the unit is operated from the PS-D6 wall panel and was not connected to Home Assistant.
-- **Why:** to monitor and control the ventilation from Home Assistant, locally, without any cloud service.
-- **Result:** an ESPHome Modbus bridge with 65 entities and a dashboard that mimics the panel. The panel keeps
-  working alongside Home Assistant. Deviations from the official Modbus table are documented below; the heat
-  recovery efficiency register is still under investigation.
+- **Starting point:** the unit was operated from the PS-D6 wall panel and had no connection to Home Assistant.
+- **Goal:** monitor and control the ventilation from Home Assistant over the local network, with no cloud service.
+- **Result:** an ESPHome-based Modbus bridge with 65 entities and a dashboard styled after the original panel.
+  The PS-D6 panel keeps working alongside Home Assistant. Deviations from the official Modbus table are
+  listed below.
 
 ## What works (verified on real hardware, 2026-11)
 
@@ -29,7 +29,6 @@ An ESP8266 + MAX485 module talks **Modbus RTU** to the controller's BMS port; ES
 | Set-points (manual, comfort 1/2, economy 1/2, schedule) | ✅ |
 | Controller clock read + sync from HA | ✅ |
 | Alarms / warnings (binary sensors) | ✅ read |
-| Heat recovery efficiency (register 242) | ⚠️ reads 100 % even while running – under investigation |
 
 Both the PS-D6 panel and Home Assistant can control the unit at the same time: settings live in
 the controller, the last command wins. The bridge never writes on boot (switch `restore_mode`

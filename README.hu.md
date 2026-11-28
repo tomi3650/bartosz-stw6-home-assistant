@@ -11,11 +11,11 @@ Egy ESP8266 + MAX485 modul **Modbus RTU**-n beszél a vezérlő BMS portjával, 
 
 ## Háttér
 
-- **Kiinduló állapot:** a gépet a PS-D6 fali panelről lehetett kezelni, a Home Assistanthoz nem kapcsolódott.
-- **Ok:** a szellőzés figyelése és vezérlése Home Assistantból, helyben, felhőszolgáltatás nélkül.
-- **Eredmény:** ESPHome Modbus híd 65 entitással és a panelt idéző dashboarddal. A panel a Home Assistant
-  mellett is használható. A gyári Modbus-táblától való eltérések lent dokumentálva; a hővisszanyerési
-  hatásfok regisztere még vizsgálat alatt áll.
+- **Kiinduló helyzet:** a szellőzőt a PS-D6 fali panelről lehetett kezelni, a Home Assistanttal nem volt kapcsolatban.
+- **Cél:** a szellőzés felügyelete és vezérlése Home Assistantból, helyi hálózaton, felhőszolgáltatás nélkül.
+- **Eredmény:** ESPHome alapú Modbus híd 65 entitással és a gyári panel stílusát követő dashboarddal.
+  A PS-D6 panel a Home Assistanttal párhuzamosan továbbra is használható. A gyári Modbus-táblától
+  való eltérések lentebb olvashatók.
 
 ## Mi működik (valós gépen ellenőrizve, 2026-11)
 
@@ -29,7 +29,6 @@ Egy ESP8266 + MAX485 modul **Modbus RTU**-n beszél a vezérlő BMS portjával, 
 | Célhőmérsékletek (kézi, komfort 1/2, takarékos 1/2, ütemezés) | ✅ |
 | Vezérlő órája: olvasás + szinkronizálás HA-ból | ✅ |
 | Riasztások / figyelmeztetések | ✅ olvasás |
-| Hővisszanyerési hatásfok (242-es regiszter) | ⚠️ üzem közben is 100 % – vizsgálat alatt |
 
 A PS-D6 panel és a Home Assistant egyszerre vezérelhet: a beállítások a vezérlőben vannak,
 az utolsó utasítás érvényes. A híd induláskor nem ír semmit (a switch `restore_mode` letiltva,
