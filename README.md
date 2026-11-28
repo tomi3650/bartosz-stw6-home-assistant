@@ -17,6 +17,23 @@ BMS port; ESPHome exposes 65 entities to Home Assistant via the native API.
 - **Result:** an ESPHome-based Modbus bridge with 65 entities and a dashboard styled after the original panel.
   The PS-D6 panel keeps working alongside Home Assistant.
 
+## Screenshots
+
+The screenshots were taken while the heat exchanger was still warming up, so the temperature readings
+had not yet stabilised.
+
+### Main view
+
+![Main view with the panel card and the temperature graph](docs/screenshots/dashboard.jpg)
+
+### Unit overview
+
+![Unit overview with the four air temperatures, the fans and the bypass state](docs/screenshots/overview.png)
+
+### Settings
+
+![Settings sub-view: schedule, operating modes and diagnostics](docs/screenshots/settings.jpg)
+
 ## Features (verified on real hardware, 2026-11)
 
 | Function | Status |
@@ -119,6 +136,7 @@ Clock sync writes registers 151–156 (minute, hour, weekday, day, month, year);
 esphome/bartosz-stw6-bridge.yaml   ESPHome firmware (Hungarian comments / entity names)
 esphome/secrets.yaml.example       secrets template (empty values)
 www/bartosz-panel-card.js          custom Lovelace card in the style of the PS-D6 panel
+docs/screenshots/                  screenshots
 dashboard/szellozo-views.yaml      dashboard views (main + settings sub-view)
 ```
 

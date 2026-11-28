@@ -17,6 +17,22 @@ az ESPHome 65 entitást ad át a Home Assistantnak natív API-n.
 - **Eredmény:** ESPHome alapú Modbus híd 65 entitással és a gyári panel stílusát követő dashboarddal.
   A PS-D6 panel a Home Assistanttal párhuzamosan továbbra is használható.
 
+## Képernyőképek
+
+A képek a hőcserélő bemelegedési fázisában készültek, ezért a hőmérsékleti értékek még nem álltak be.
+
+### Főnézet
+
+![Szellőző főnézet a panelkártyával és a hőmérséklet-grafikonnal](docs/screenshots/dashboard.jpg)
+
+### Gépáttekintés
+
+![Gépáttekintés a négy levegőhőmérséklettel, a ventilátorokkal és a bypass állapotával](docs/screenshots/overview.png)
+
+### Beállítások
+
+![Beállítások aloldal: ütemezés, üzemmódok és diagnosztika](docs/screenshots/settings.jpg)
+
 ## Funkciók (valós gépen ellenőrizve, 2026-11)
 
 | Funkció | Állapot |
@@ -119,6 +135,7 @@ Az óraszinkron a 151–156 regisztereket írja (perc, óra, hét napja, nap, h�
 esphome/bartosz-stw6-bridge.yaml   ESPHome firmware
 esphome/secrets.yaml.example       titkok sablonja (üres értékek)
 www/bartosz-panel-card.js          saját Lovelace kártya, a PS-D6 panel stílusában
+docs/screenshots/                  képernyőképek
 dashboard/szellozo-views.yaml      dashboard nézetek (fő + beállítások aloldal)
 ```
 
