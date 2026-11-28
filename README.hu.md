@@ -109,8 +109,12 @@ Ha a híd online, de hiányoznak az értékek:
    `/local/bartosz-panel-card.js` (típus: JavaScript module).
 3. A `dashboard/szellozo-views.yaml` tartalmát illeszd egy dashboard nyers konfigurációjában a `views:` alá.
    Ez adja a *Szellőző* főnézetet és a *Szellőző beállítások* aloldalt (ütemezés, beállítások, diagnosztika).
-4. Az útvonalak az alapértelmezett dashboardra (`/lovelace/...`) vonatkoznak. Másik dashboardon írd át
-   a `navigation_path` és `back_path` értékét a YAML-ban, a panelkártyán pedig add meg a `settings_path`-t.
+   Ha csak a főnézet kell, a `dashboard/szellozo-main-view.yaml` tartalmát illeszd egy nézet YAML-szerkesztőjébe.
+4. Mindkét nézet a `bartosz-ps-d6` témát használja (a PS-D6 sötétkék/türkiz színei): másold a
+   `themes/bartosz-ps-d6.yaml`-t a témák mappádba (`frontend: themes: !include_dir_merge_named themes`),
+   majd futtasd a *Témák újratöltése* műveletet. Nélküle a nézetek az alapértelmezett témádat kapják.
+5. Az útvonalak az alapértelmezett dashboardra (`/lovelace/...`) vonatkoznak. Másik dashboardon írd át
+   a `back_path` értékét a YAML-ban, a panelkártyán pedig add meg a `settings_path`-t.
 
 Kártyaopciók: `prefix` (alap: `bartosz_stw6_bridge`), `settings_path`
 (alap: `/lovelace/szellozo-beallitasok`).
@@ -138,6 +142,8 @@ esphome/secrets.yaml.example       titkok sablonja (üres értékek)
 www/bartosz-panel-card.js          saját Lovelace kártya, a PS-D6 panel stílusában
 docs/screenshots/                  képernyőképek
 dashboard/szellozo-views.yaml      dashboard nézetek (fő + beállítások aloldal)
+dashboard/szellozo-main-view.yaml  csak a főnézet
+themes/bartosz-ps-d6.yaml          nézet-téma a PS-D6 panel színeivel
 ```
 
 A kézikönyvek és a Modbus-tábla nincsenek mellékelve. Letölthetők:
@@ -152,3 +158,6 @@ A kézikönyvek és a Modbus-tábla nincsenek mellékelve. Letölthetők:
 ## Licenc
 
 [MIT](LICENSE)
+
+A téma a [lovelace-ios-themes](https://github.com/basnijholt/lovelace-ios-themes) alapján készült
+(MIT, © 2019 Bas Nijholt; a licencszöveg a téma fájljában).

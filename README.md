@@ -110,8 +110,12 @@ If the bridge is online but the values are missing:
    `/local/bartosz-panel-card.js` (type: JavaScript module).
 3. Paste `dashboard/szellozo-views.yaml` under `views:` in the raw configuration editor of a dashboard.
    It adds the main *Szellőző* view and the *Szellőző beállítások* sub-view (schedule, settings, diagnostics).
-4. The paths assume the default dashboard (`/lovelace/...`). On another dashboard, change `navigation_path`
-   and `back_path` in the YAML, and set `settings_path` on the panel card.
+   If you only want the main view, paste `dashboard/szellozo-main-view.yaml` into the YAML editor of a view.
+4. Both views use the theme `bartosz-ps-d6` (PS-D6 navy/teal colours): copy `themes/bartosz-ps-d6.yaml`
+   into your themes folder (`frontend: themes: !include_dir_merge_named themes`) and run *Reload themes*.
+   Without it the views fall back to your default theme.
+5. The paths assume the default dashboard (`/lovelace/...`). On another dashboard, change `back_path`
+   in the YAML, and set `settings_path` on the panel card.
 
 Card options: `prefix` (default `bartosz_stw6_bridge`), `settings_path`
 (default `/lovelace/szellozo-beallitasok`).
@@ -139,6 +143,8 @@ esphome/secrets.yaml.example       secrets template (empty values)
 www/bartosz-panel-card.js          custom Lovelace card in the style of the PS-D6 panel
 docs/screenshots/                  screenshots
 dashboard/szellozo-views.yaml      dashboard views (main + settings sub-view)
+dashboard/szellozo-main-view.yaml  main view only
+themes/bartosz-ps-d6.yaml          view theme in the PS-D6 panel colours
 ```
 
 Manuals and the Modbus table are not included. Download them from
@@ -153,3 +159,6 @@ Manuals and the Modbus table are not included. Download them from
 ## License
 
 [MIT](LICENSE)
+
+The theme is based on [lovelace-ios-themes](https://github.com/basnijholt/lovelace-ios-themes)
+(MIT, © 2019 Bas Nijholt; the license text is in the theme file).
