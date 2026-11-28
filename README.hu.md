@@ -146,8 +146,12 @@ dashboard/szellozo-main-view.yaml  csak a főnézet
 themes/bartosz-ps-d6.yaml          nézet-téma a PS-D6 panel színeivel
 ```
 
-A kézikönyvek és a Modbus-tábla nincsenek mellékelve. Letölthetők:
-[bartoszwentylacja.com.pl](https://www.bartoszwentylacja.com.pl) → „Pobierz” → „Instrukcje i programy”.
+A kézikönyvek és a Modbus-tábla nincsenek mellékelve. A gyártó
+[letöltési oldaláról](https://bartoszwentylacja.com.pl/pobierz/instrukcje-i-programy-automatyka/) érhetők el:
+
+- [STW-6 MIDI kezelési útmutató (A1-07.25)](https://bartoszwentylacja.com.pl/download/17362)
+- [PS-D6 érintőpanel kezelési útmutató (A1-05.20)](https://bartoszwentylacja.com.pl/download/1167)
+- [STW-6 Modbus regisztertábla (A1-06.21)](https://bartoszwentylacja.com.pl/download/1593)
 
 ## Tervek
 

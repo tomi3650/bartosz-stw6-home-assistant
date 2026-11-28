@@ -147,8 +147,12 @@ dashboard/szellozo-main-view.yaml  main view only
 themes/bartosz-ps-d6.yaml          view theme in the PS-D6 panel colours
 ```
 
-Manuals and the Modbus table are not included. Download them from
-[bartoszwentylacja.com.pl](https://www.bartoszwentylacja.com.pl) → "Pobierz" → "Instrukcje i programy".
+Manuals and the Modbus table are not included. Get them from the manufacturer's
+[download page](https://bartoszwentylacja.com.pl/pobierz/instrukcje-i-programy-automatyka/):
+
+- [STW-6 MIDI controller manual (A1-07.25)](https://bartoszwentylacja.com.pl/download/17362)
+- [PS-D6 touch panel manual (A1-05.20)](https://bartoszwentylacja.com.pl/download/1167)
+- [STW-6 Modbus register table (A1-06.21)](https://bartoszwentylacja.com.pl/download/1593)
 
 ## Roadmap
 
