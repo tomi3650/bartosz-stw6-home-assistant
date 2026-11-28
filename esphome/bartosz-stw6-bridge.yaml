@@ -1,0 +1,822 @@
+esphome:
+  name: bartosz-stw6-bridge
+  friendly_name: Bartosz STW6 Bridge
+
+# Adafruit Feather HUZZAH ESP8266 + MAX485 modul (DI/DE/RE/RO)
+esp8266:
+  board: huzzah
+
+# A log az UART1-en (GPIO2) megy, az UART0 (felcserélve GPIO15/13) a Modbusé
+logger:
+  level: INFO
+  hardware_uart: UART1
+
+api:
+  encryption:
+    key: !secret bartosz_api_key
+
+ota:
+  platform: esphome
+  encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Bartosz Fallback"
+    password: !secret bartosz_ap_password
+
+captive_portal:
+
+# STW-6 midi RS2 (BMS): 19200 baud, 8N1, Modbus cím 1
+uart:
+  id: mb_uart
+  tx_pin: GPIO15   # -> MAX485 DI
+  rx_pin: GPIO13   # <- MAX485 RO
+  baud_rate: 19200
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: mbus
+  uart_id: mb_uart
+  flow_control_pin: GPIO12   # -> MAX485 DE + RE (összekötve)
+  send_wait_time: 200ms
+  turnaround_time: 100ms
+
+modbus_controller:
+  - id: stw6
+    address: 1
+    modbus_id: mbus
+    setup_priority: -10
+    update_interval: 10s
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+button:
+  - platform: template
+    name: "Óra szinkronizálás"
+    icon: mdi:clock-check-outline
+    entity_category: config
+    on_press:
+      - lambda: |-
+          auto t = id(ha_time).now();
+          if (!t.is_valid()) return;
+          // 151 perc, 152 óra, 153 hét napja (vasárnap = 1 … szombat = 7, mint az ESPTime; 2026-11-28 szombat = 7), 154 nap, 155 hónap, 156 év (2 jegy)
+          const uint16_t v[6] = {t.minute, t.hour, uint16_t(t.day_of_week), t.day_of_month, t.month, uint16_t(t.year % 100)};
+          for (int i = 0; i < 6; i++) {
+            auto cmd = modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 151 + i, v[i]);
+            id(stw6)->queue_command(cmd);
+          }
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi jel"
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Panel hőmérséklet"
+    id: panel_temp
+    register_type: holding
+    address: 0
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Befújt levegő"
+    id: supply_temp
+    register_type: holding
+    address: 1
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Elszívott levegő"
+    id: extract_temp
+    register_type: holding
+    address: 2
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Külső levegő"
+    id: outdoor_temp
+    register_type: holding
+    address: 3
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Kidobott levegő"
+    id: exhaust_temp
+    register_type: holding
+    address: 4
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Aktuális célhőmérséklet"
+    id: current_set_temp
+    register_type: holding
+    address: 192
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ventilátor vezérlés"
+    id: fan_control
+    register_type: holding
+    address: 199
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    state_class: measurement
+    icon: mdi:fan
+    accuracy_decimals: 0
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Hővisszanyerés hatásfok"
+    id: exchanger_efficiency
+    register_type: holding
+    address: 242
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    state_class: measurement
+    icon: mdi:heat-wave
+    accuracy_decimals: 0
+
+text_sensor:
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Állapot"
+    id: state_text
+    register_type: holding
+    # 148 „Aktualny stan centrali” – a 160 („Stan pracy”) üzem közben is 0-t ad
+    address: 148
+    raw_encode: NONE
+    lambda: |-
+      uint16_t v = (uint16_t(data[item->offset]) << 8) | data[item->offset + 1];
+      switch (v) {
+        case 0: return std::string("Inicializálás");
+        case 1: return std::string("Fűtőpatron előmelegítés");
+        case 2: return std::string("Csappantyúk nyitása");
+        case 3: return std::string("Üzemel");
+        case 4: return std::string("Vészleállás");
+        case 5: return std::string("Leállítva");
+        default: return std::string("Ismeretlen (") + to_string(v) + ")";
+      }
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Vezérlő órája"
+    id: stw6_clock
+    register_type: holding
+    address: 140
+    response_size: 14
+    raw_encode: NONE
+    icon: mdi:clock-outline
+    entity_category: diagnostic
+    lambda: |-
+      auto r = [&](int i) -> int { return (int(data[item->offset + 2 * i]) << 8) | data[item->offset + 2 * i + 1]; };
+      char buf[48];
+      snprintf(buf, sizeof(buf), "%04d.%02d.%02d. %02d:%02d (nap: %d)", r(6) < 100 ? 2000 + r(6) : r(6), r(5), r(4), r(2), r(1), r(3));
+      return std::string(buf);
+
+binary_sensor:
+  - platform: status
+    name: "Híd online"
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Riasztás: nincs befújt hőmérséklet"
+    register_type: holding
+    address: 171
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Riasztás: fagyveszély"
+    register_type: holding
+    address: 172
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Riasztás: tűz"
+    register_type: holding
+    address: 173
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Riasztás: befúvó ventilátor"
+    register_type: holding
+    address: 174
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Riasztás: elszívó ventilátor"
+    register_type: holding
+    address: 175
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Figyelmeztetés: nincs külső hőmérséklet"
+    register_type: holding
+    address: 178
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Riasztás: túl meleg befújt levegő"
+    register_type: holding
+    address: 186
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Riasztás: túl meleg elszívott levegő"
+    register_type: holding
+    address: 187
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Riasztás: csappantyú visszajelzés"
+    register_type: holding
+    address: 188
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Figyelmeztetés: téli mód"
+    register_type: holding
+    address: 404
+    device_class: problem
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Figyelmeztetés: gép blokkolva"
+    register_type: holding
+    address: 407
+    device_class: problem
+
+switch:
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Szellőző"
+    id: start_stop
+    register_type: holding
+    address: 101
+    # alapból 0xFFFF-et írna (bitmask 0xFFFFFFFF) → a vezérlő azt ON helyett STOP-nak veszi; ON = 1
+    bitmask: 1
+    icon: mdi:hvac
+
+select:
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Üzemmód"
+    id: work_mode_select
+    address: 124
+    value_type: U_WORD
+    optionsmap:
+      "Kézi (állandó)": 0
+      "Kézi (ideiglenes)": 1
+      "Ütemezett": 2
+      "Komfort 1": 3
+      "Komfort 2": 4
+      "Takarékos 1": 5
+      "Takarékos 2": 6
+      "Szellőztetés": 7
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés program"
+    id: schedule_select
+    address: 55
+    value_type: U_WORD
+    optionsmap:
+      "Egész hét": 0
+      "H–P / Szo–V": 1
+      "Ciklikus átszellőztetés": 2
+      "Felhasználói program": 3
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Nyár-tél"
+    id: season_select
+    address: 70
+    value_type: U_WORD
+    optionsmap:
+      "Auto": 0
+      "Tél": 1
+      "Nyár": 2
+      "Auto/szellőztetés": 3
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Bypass"
+    id: bypass_select
+    address: 311
+    value_type: U_WORD
+    optionsmap:
+      "Auto": 0
+      "Zárva": 1
+      "Nyitva": 2
+
+number:
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Kézi célhőmérséklet"
+    id: set_temp_cmd
+    address: 51
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Kézi teljesítmény"
+    id: set_performance_cmd
+    address: 54
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    mode: slider
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Komfort 1 célhőmérséklet"
+    address: 252
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Komfort 1 teljesítmény"
+    address: 253
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Komfort 2 célhőmérséklet"
+    address: 254
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Komfort 2 teljesítmény"
+    address: 255
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Takarékos 1 célhőmérséklet"
+    address: 256
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Takarékos 1 teljesítmény"
+    address: 257
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Takarékos 2 célhőmérséklet"
+    address: 258
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Takarékos 2 teljesítmény"
+    address: 259
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Szellőztetés mód teljesítmény"
+    address: 298
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Nyár-tél váltási hőmérséklet"
+    address: 53
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    min_value: 1
+    max_value: 30
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Befújt levegő max. hőmérséklet"
+    address: 131
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 20
+    max_value: 50
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Befújt levegő min. hőmérséklet"
+    address: 132
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 12
+    max_value: 20
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Befúvó teljesítmény eltolás"
+    address: 266
+    value_type: S_WORD
+    unit_of_measurement: "%"
+    min_value: -100
+    max_value: 0
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Elszívó teljesítmény eltolás"
+    address: 267
+    value_type: S_WORD
+    unit_of_measurement: "%"
+    min_value: -100
+    max_value: 0
+    step: 1
+    mode: box
+    entity_category: config
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 1 be óra"
+    address: 1000
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-start
+    write_lambda: |-
+      // a hozzá tartozó percet (következő regiszter) 0-ra állítja
+      id(stw6)->queue_command(modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 1001, 0));
+      return x;
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 1 ki óra"
+    address: 1002
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-end
+    write_lambda: |-
+      // a hozzá tartozó percet (következő regiszter) 0-ra állítja
+      id(stw6)->queue_command(modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 1003, 0));
+      return x;
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 1 teljesítmény"
+    address: 1004
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    mode: slider
+    icon: mdi:fan
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 1 célhőmérséklet"
+    address: 1005
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 2 be óra"
+    address: 1006
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-start
+    write_lambda: |-
+      // a hozzá tartozó percet (következő regiszter) 0-ra állítja
+      id(stw6)->queue_command(modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 1007, 0));
+      return x;
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 2 ki óra"
+    address: 1008
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-end
+    write_lambda: |-
+      // a hozzá tartozó percet (következő regiszter) 0-ra állítja
+      id(stw6)->queue_command(modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 1009, 0));
+      return x;
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 2 teljesítmény"
+    address: 1010
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    mode: slider
+    icon: mdi:fan
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 2 célhőmérséklet"
+    address: 1011
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 3 be óra"
+    address: 1012
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-start
+    write_lambda: |-
+      // a hozzá tartozó percet (következő regiszter) 0-ra állítja
+      id(stw6)->queue_command(modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 1013, 0));
+      return x;
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 3 ki óra"
+    address: 1014
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-end
+    write_lambda: |-
+      // a hozzá tartozó percet (következő regiszter) 0-ra állítja
+      id(stw6)->queue_command(modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 1015, 0));
+      return x;
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 3 teljesítmény"
+    address: 1016
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    mode: slider
+    icon: mdi:fan
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 3 célhőmérséklet"
+    address: 1017
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 4 be óra"
+    address: 1018
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-start
+    write_lambda: |-
+      // a hozzá tartozó percet (következő regiszter) 0-ra állítja
+      id(stw6)->queue_command(modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 1019, 0));
+      return x;
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 4 ki óra"
+    address: 1020
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-end
+    write_lambda: |-
+      // a hozzá tartozó percet (következő regiszter) 0-ra állítja
+      id(stw6)->queue_command(modbus_controller::ModbusCommandItem::create_write_single_command(id(stw6), 1021, 0));
+      return x;
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 4 teljesítmény"
+    address: 1022
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    mode: slider
+    icon: mdi:fan
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ütemezés 4 célhőmérséklet"
+    address: 1023
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    min_value: 15
+    max_value: 30
+    step: 1
+    mode: box
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ciklikus 1. időpont óra"
+    address: 1072
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-outline
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ciklikus 1. időpont teljesítmény"
+    address: 1073
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    mode: slider
+    icon: mdi:fan
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ciklikus 2. időpont óra"
+    address: 1074
+    value_type: U_WORD
+    unit_of_measurement: "h"
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    icon: mdi:clock-outline
+
+  - platform: modbus_controller
+    modbus_controller_id: stw6
+    name: "Ciklikus 2. időpont teljesítmény"
+    address: 1075
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    mode: slider
+    icon: mdi:fan
