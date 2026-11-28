@@ -13,7 +13,8 @@ az ESPHome 65 entitást ad át a Home Assistantnak natív API-n.
 ## Háttér
 
 - **Kiinduló helyzet:** a szellőzőt a PS-D6 fali panelről lehetett kezelni, a Home Assistanttal nem volt kapcsolatban.
-- **Cél:** a szellőzés felügyelete és vezérlése Home Assistantból, helyi hálózaton, felhőszolgáltatás nélkül.
+- **Cél:** a szellőzés felügyelete és vezérlése Home Assistantból, helyi hálózaton, felhőszolgáltatás nélkül,
+  az eredeti vezérlő megjelenését lehetőleg megőrizve.
 - **Eredmény:** ESPHome alapú Modbus híd 65 entitással és a gyári panel stílusát követő dashboarddal.
   A PS-D6 panel a Home Assistanttal párhuzamosan továbbra is használható.
 

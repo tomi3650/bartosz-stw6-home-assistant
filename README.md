@@ -13,7 +13,8 @@ BMS port; ESPHome exposes 65 entities to Home Assistant via the native API.
 ## Background
 
 - **Starting point:** the unit was operated from the PS-D6 wall panel and had no connection to Home Assistant.
-- **Goal:** monitor and control the ventilation from Home Assistant over the local network, with no cloud service.
+- **Goal:** monitor and control the ventilation from Home Assistant over the local network, with no cloud service,
+  while keeping the look of the original controller as far as possible.
 - **Result:** an ESPHome-based Modbus bridge with 65 entities and a dashboard styled after the original panel.
   The PS-D6 panel keeps working alongside Home Assistant.
 
