@@ -1,0 +1,294 @@
+# Home Assistant dashboard nézetek (Szellőző + Beállítások aloldal)
+# Raw configuration editor → views: alá illeszthető / paste under views: in the raw configuration editor
+- title: Szellőző
+  path: szellozo
+  icon: mdi:hvac
+  type: sections
+  max_columns: 3
+  badges: []
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: custom:bartosz-panel-card
+      grid_options:
+        columns: full
+  - type: grid
+    cards:
+    - type: heading
+      heading: Továbbiak
+      icon: mdi:plus-circle-outline
+      heading_style: title
+    - type: markdown
+      content: |-
+        {%- set l = [('binary_sensor.bartosz_stw6_bridge_riasztas_fagyveszely','Fagyveszély'), ('binary_sensor.bartosz_stw6_bridge_riasztas_tuz','Tűz'), ('binary_sensor.bartosz_stw6_bridge_riasztas_befuvo_ventilator','Befúvó ventilátor hiba'), ('binary_sensor.bartosz_stw6_bridge_riasztas_elszivo_ventilator','Elszívó ventilátor hiba'), ('binary_sensor.bartosz_stw6_bridge_riasztas_nincs_befujt_homerseklet','Befújt érzékelő hiba'), ('binary_sensor.bartosz_stw6_bridge_riasztas_tul_meleg_befujt_levego','Túl meleg befújt levegő'), ('binary_sensor.bartosz_stw6_bridge_riasztas_tul_meleg_elszivott_levego','Túl meleg elszívott levegő'), ('binary_sensor.bartosz_stw6_bridge_riasztas_csappantyu_visszajelzes','Csappantyú hiba'), ('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_nincs_kulso_homerseklet','Külső érzékelő hiba'), ('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_teli_mod','Téli mód'), ('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_gep_blokkolva','Gép blokkolva')] -%}
+        {%- set ns = namespace(a=[]) -%}
+        {%- for e, t in l if is_state(e, 'on') -%}{%- set ns.a = ns.a + [t] -%}{%- endfor -%}
+        {%- if not is_state('binary_sensor.bartosz_stw6_bridge_hid_online','on') -%}<font color="#9e9e9e">●</font> A híd nem elérhető
+        {%- elif states('sensor.bartosz_stw6_bridge_allapot') in ['unknown','unavailable'] -%}<font color="#9e9e9e">●</font> Nincs adat a géptől (Modbus)
+        {%- elif ns.a -%}⚠️ **{{ ns.a | join(', ') }}**
+        {%- else -%}✅ Nincs riasztás
+        {%- endif -%}
+    - type: tile
+      entity: select.bartosz_stw6_bridge_uzemmod
+      name: Üzemmód
+      features:
+      - type: select-options
+      features_position: bottom
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: select.bartosz_stw6_bridge_bypass
+      name: Bypass
+      features:
+      - type: select-options
+      features_position: bottom
+      grid_options:
+        columns: 12
+    - type: history-graph
+      hours_to_show: 24
+      entities:
+      - entity: sensor.bartosz_stw6_bridge_kulso_levego
+        name: Külső
+      - entity: sensor.bartosz_stw6_bridge_befujt_levego
+        name: Befújt
+      - entity: sensor.bartosz_stw6_bridge_elszivott_levego
+        name: Elszívott
+      - entity: sensor.bartosz_stw6_bridge_kidobott_levego
+        name: Kidobott
+    - type: button
+      name: Beállítások és ütemezés
+      icon: mdi:cog
+      tap_action:
+        action: navigate
+        navigation_path: /lovelace/szellozo-beallitasok
+      grid_options:
+        columns: 12
+        rows: 1
+- title: Szellőző beállítások
+  path: szellozo-beallitasok
+  icon: mdi:cog
+  subview: true
+  back_path: /lovelace/szellozo
+  type: sections
+  max_columns: 3
+  badges: []
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Ütemezés
+      icon: mdi:calendar-clock
+      heading_style: title
+    - type: markdown
+      content: Akkor él, ha **Üzemmód = Ütemezett**. Az alábbi program csak az **Egész hét**, illetve a **Ciklikus átszellőztetés** beállításnál érvényes. Ha egy sávot nem használsz, a be- és a kikapcsolási
+        óra legyen ugyanaz. Az értékre koppintva tudod átírni.
+    - type: tile
+      entity: select.bartosz_stw6_bridge_utemezes_program
+      name: Ütemezés program
+      grid_options:
+        columns: 12
+      features:
+      - type: select-options
+      features_position: bottom
+    - type: entities
+      entities:
+      - type: section
+        label: Ütemezés – minden nap ugyanaz (be · ki · telj. · célhő)
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_utemezes_1_be_ora
+        name: 1. sáv
+        icon: mdi:calendar-clock
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_utemezes_1_be_ora
+          name: be
+        - entity: number.bartosz_stw6_bridge_utemezes_1_ki_ora
+          name: ki
+        - entity: number.bartosz_stw6_bridge_utemezes_1_teljesitmeny
+          name: telj.
+        - entity: number.bartosz_stw6_bridge_utemezes_1_celhomerseklet
+          name: célhő
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_utemezes_2_be_ora
+        name: 2. sáv
+        icon: mdi:calendar-clock
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_utemezes_2_be_ora
+          name: be
+        - entity: number.bartosz_stw6_bridge_utemezes_2_ki_ora
+          name: ki
+        - entity: number.bartosz_stw6_bridge_utemezes_2_teljesitmeny
+          name: telj.
+        - entity: number.bartosz_stw6_bridge_utemezes_2_celhomerseklet
+          name: célhő
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_utemezes_3_be_ora
+        name: 3. sáv
+        icon: mdi:calendar-clock
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_utemezes_3_be_ora
+          name: be
+        - entity: number.bartosz_stw6_bridge_utemezes_3_ki_ora
+          name: ki
+        - entity: number.bartosz_stw6_bridge_utemezes_3_teljesitmeny
+          name: telj.
+        - entity: number.bartosz_stw6_bridge_utemezes_3_celhomerseklet
+          name: célhő
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_utemezes_4_be_ora
+        name: 4. sáv
+        icon: mdi:calendar-clock
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_utemezes_4_be_ora
+          name: be
+        - entity: number.bartosz_stw6_bridge_utemezes_4_ki_ora
+          name: ki
+        - entity: number.bartosz_stw6_bridge_utemezes_4_teljesitmeny
+          name: telj.
+        - entity: number.bartosz_stw6_bridge_utemezes_4_celhomerseklet
+          name: célhő
+      - type: section
+        label: Ciklikus átszellőztetés – naponta 2 időpont (óra · telj.)
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_ciklikus_1_idopont_ora
+        name: 1. időpont
+        icon: mdi:fan-clock
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_ciklikus_1_idopont_ora
+          name: óra
+        - entity: number.bartosz_stw6_bridge_ciklikus_1_idopont_teljesitmeny
+          name: telj.
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_ciklikus_2_idopont_ora
+        name: 2. időpont
+        icon: mdi:fan-clock
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_ciklikus_2_idopont_ora
+          name: óra
+        - entity: number.bartosz_stw6_bridge_ciklikus_2_idopont_teljesitmeny
+          name: telj.
+  - type: grid
+    cards:
+    - type: heading
+      heading: Beállítások
+      icon: mdi:cog
+      heading_style: title
+    - type: entities
+      entities:
+      - type: section
+        label: Üzemmódok (célhő · telj.)
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_komfort_1_celhomerseklet
+        name: Komfort 1
+        icon: mdi:tune-variant
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_komfort_1_celhomerseklet
+          name: célhő
+        - entity: number.bartosz_stw6_bridge_komfort_1_teljesitmeny
+          name: telj.
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_komfort_2_celhomerseklet
+        name: Komfort 2
+        icon: mdi:tune-variant
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_komfort_2_celhomerseklet
+          name: célhő
+        - entity: number.bartosz_stw6_bridge_komfort_2_teljesitmeny
+          name: telj.
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_takarekos_1_celhomerseklet
+        name: Takarékos 1
+        icon: mdi:tune-variant
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_takarekos_1_celhomerseklet
+          name: célhő
+        - entity: number.bartosz_stw6_bridge_takarekos_1_teljesitmeny
+          name: telj.
+      - type: custom:multiple-entity-row
+        entity: number.bartosz_stw6_bridge_takarekos_2_celhomerseklet
+        name: Takarékos 2
+        icon: mdi:tune-variant
+        show_state: false
+        entities:
+        - entity: number.bartosz_stw6_bridge_takarekos_2_celhomerseklet
+          name: célhő
+        - entity: number.bartosz_stw6_bridge_takarekos_2_teljesitmeny
+          name: telj.
+      - entity: number.bartosz_stw6_bridge_szelloztetes_mod_teljesitmeny
+        name: Szellőztetés mód telj.
+      - type: section
+        label: Évszak és bypass
+      - entity: select.bartosz_stw6_bridge_nyar_tel
+        name: Nyár / tél
+      - entity: number.bartosz_stw6_bridge_nyar_tel_valtasi_homerseklet
+        name: Nyár/tél váltás
+      - entity: select.bartosz_stw6_bridge_bypass
+        name: Bypass
+      - type: section
+        label: Befújt levegő és egyensúly
+      - entity: number.bartosz_stw6_bridge_befujt_levego_min_homerseklet
+        name: Befújt min.
+      - entity: number.bartosz_stw6_bridge_befujt_levego_max_homerseklet
+        name: Befújt max.
+      - entity: number.bartosz_stw6_bridge_befuvo_teljesitmeny_eltolas
+        name: Befúvó eltolás
+      - entity: number.bartosz_stw6_bridge_elszivo_teljesitmeny_eltolas
+        name: Elszívó eltolás
+  - type: grid
+    cards:
+    - type: heading
+      heading: Diagnosztika
+      icon: mdi:information-outline
+      heading_style: title
+    - type: entities
+      entities:
+      - entity: binary_sensor.bartosz_stw6_bridge_hid_online
+        name: Híd (ESP)
+      - entity: sensor.bartosz_stw6_bridge_wifi_jel
+        name: WiFi jel
+      - entity: sensor.bartosz_stw6_bridge_panel_homerseklet
+        name: Panel hőmérséklet
+      - entity: sensor.bartosz_stw6_bridge_vezerlo_oraja
+        name: Vezérlő órája
+      - entity: button.bartosz_stw6_bridge_ora_szinkronizalas
+        name: Óra szinkronizálás
+        action_name: Szinkron
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.bartosz_stw6_bridge_ora_szinkronizalas
+          confirmation:
+            text: Beállítod a vezérlő óráját a HA idejére?
+    - type: history-graph
+      title: Ventilátor és hatásfok
+      hours_to_show: 24
+      entities:
+      - entity: sensor.bartosz_stw6_bridge_ventilator_vezerles
+        name: Ventilátor
+      - entity: sensor.bartosz_stw6_bridge_hovisszanyeres_hatasfok
+        name: Hatásfok
+    - type: markdown
+      content: |-
+        **Riasztások részletesen**
+
+        - Fagyveszély: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_riasztas_fagyveszely','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_riasztas_fagyveszely') in ['unknown','unavailable'] else '✅' }}
+        - Tűz: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_riasztas_tuz','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_riasztas_tuz') in ['unknown','unavailable'] else '✅' }}
+        - Befúvó ventilátor hiba: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_riasztas_befuvo_ventilator','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_riasztas_befuvo_ventilator') in ['unknown','unavailable'] else '✅' }}
+        - Elszívó ventilátor hiba: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_riasztas_elszivo_ventilator','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_riasztas_elszivo_ventilator') in ['unknown','unavailable'] else '✅' }}
+        - Befújt érzékelő hiba: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_riasztas_nincs_befujt_homerseklet','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_riasztas_nincs_befujt_homerseklet') in ['unknown','unavailable'] else '✅' }}
+        - Túl meleg befújt levegő: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_riasztas_tul_meleg_befujt_levego','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_riasztas_tul_meleg_befujt_levego') in ['unknown','unavailable'] else '✅' }}
+        - Túl meleg elszívott levegő: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_riasztas_tul_meleg_elszivott_levego','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_riasztas_tul_meleg_elszivott_levego') in ['unknown','unavailable'] else '✅' }}
+        - Csappantyú hiba: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_riasztas_csappantyu_visszajelzes','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_riasztas_csappantyu_visszajelzes') in ['unknown','unavailable'] else '✅' }}
+        - Külső érzékelő hiba: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_nincs_kulso_homerseklet','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_nincs_kulso_homerseklet') in ['unknown','unavailable'] else '✅' }}
+        - Téli mód: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_teli_mod','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_teli_mod') in ['unknown','unavailable'] else '✅' }}
+        - Gép blokkolva: {{ '⚠️' if is_state('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_gep_blokkolva','on') else '–' if states('binary_sensor.bartosz_stw6_bridge_figyelmeztetes_gep_blokkolva') in ['unknown','unavailable'] else '✅' }}
