@@ -33,16 +33,6 @@ az ESPHome 65 entitást ad át a Home Assistantnak natív API-n.
 A PS-D6 panel és a Home Assistant egyszerre használható: a beállítások a vezérlőben vannak,
 az utolsó utasítás érvényes. A híd induláskor nem ír semmit.
 
-## Korlátok
-
-- A **hővisszanyerési hatásfok** szenzor (a panelkártyán is látszik) üzem közben 100 %-ot mutat.
-  Ne támaszkodj rá.
-- Az ütemezés közül HA-ból a négy napi idősáv (*Egész hét* program) és a két ciklikus átszellőztetési
-  időpont szerkeszthető. A hétköznap/hétvége és a felhasználói program nem.
-- Ha HA-ból írod át egy napi sáv be- vagy kikapcsolási óráját, a hozzá tartozó perc 0 lesz.
-- Az entitásnevek, a választólisták és a dashboard **magyar** nyelvűek. Ha átnevezel valamit,
-  a panelkártyát és a dashboardot is módosítsd.
-
 ## Hardver
 
 - Adafruit Feather HUZZAH ESP8266 (`board: huzzah`), saját USB-tápról.

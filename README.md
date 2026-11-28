@@ -33,16 +33,6 @@ BMS port; ESPHome exposes 65 entities to Home Assistant via the native API.
 The PS-D6 panel and Home Assistant can be used at the same time: settings live in the controller,
 the last command wins. The bridge writes nothing on boot.
 
-## Limitations
-
-- The **heat recovery efficiency** sensor (also shown on the panel card) reads 100 % while the unit is running.
-  Do not rely on it.
-- Schedule editing from HA covers the four daily time slots (program *Egész hét* = whole week) and the two
-  cyclic airing times. The weekday/weekend and user programs cannot be edited from HA.
-- Writing an on/off hour of a daily slot from HA sets its minutes to 0.
-- Entity names, select options and the dashboard are in **Hungarian**. If you rename entities or options,
-  update the panel card and the dashboard too.
-
 ## Hardware
 
 - Adafruit Feather HUZZAH ESP8266 (`board: huzzah`), powered from its own USB supply.
